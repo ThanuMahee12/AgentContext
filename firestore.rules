@@ -34,15 +34,12 @@ service cloud.firestore {
     // means a viewer's compromised session cannot alter or delete the archive.
     function isOwner() {
       return request.auth != null
-          && request.auth.token.email == 'thanujan.tech@gmail.com';
+          && request.auth.token.email == 'bthanujan.mahendran@codewilling.com';
     }
 
     function canView() {
       return request.auth != null
-          && request.auth.token.email in [
-               'thanujan.tech@gmail.com',
-               'jananthini23@gmail.com'
-             ];
+          && request.auth.token.email in ['bthanujan.mahendran@codewilling.com'];
     }
 
     // ---- private: sessions ------------------------------------------------

@@ -80,5 +80,5 @@ jobs:
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: agentcontext-sessions
+          projectId: agent-probe-8f5dc
           channelId: live

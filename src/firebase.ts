@@ -11,12 +11,12 @@ import { getAuth, setPersistence, browserLocalPersistence } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
 export const firebaseConfig = {
-  apiKey: 'AIzaSyCeX5AIszj1adcajO_usBCylVFHXVLq2as',
-  authDomain: 'agentcontext-sessions.firebaseapp.com',
-  projectId: 'agentcontext-sessions',
-  storageBucket: 'agentcontext-sessions.firebasestorage.app',
-  messagingSenderId: '922020173545',
-  appId: '1:922020173545:web:8e7e956e3a9ff63a0f8278',
+  apiKey: 'AIzaSyDDhxKPNI-8fUptD7-fFojUfjRwZPIuB9I',
+  authDomain: 'agent-probe-8f5dc.firebaseapp.com',
+  projectId: 'agent-probe-8f5dc',
+  storageBucket: 'agent-probe-8f5dc.firebasestorage.app',
+  messagingSenderId: '965073026731',
+  appId: '1:965073026731:web:6de196898f3ea16a8401ee',
 }
 
 export const app = initializeApp(firebaseConfig)

@@ -5,7 +5,7 @@ captures agent sessions and publishes documents; this app displays them. It
 authors nothing and stores nothing of its own — every byte it renders comes from
 Firestore at runtime.
 
-**Live:** https://agentcontext-sessions.web.app
+**Live:** https://agent-probe-8f5dc.web.app
 
 ### Three names, and only one of them is the brand
 
@@ -13,15 +13,20 @@ Firestore at runtime.
 |---|---|---|
 | **Agentix** | the product | what every visible string says |
 | `AgentContext` | the GitHub repo | `github.com/ThanuMahee12/AgentContext` |
-| `agentcontext-sessions` | the Firebase project | `projectId`, `authDomain`, `storageBucket`, `.firebaserc`, the deploy workflow, the live URL |
+| `agent-probe-8f5dc` | the Firebase project | `projectId`, `authDomain`, `storageBucket`, `.firebaserc`, the deploy workflow, the live URL |
 
-Renaming the brand is cheap and done. The other two are not the same job: a
-**Firebase project id cannot be renamed**, so moving off `agentcontext-sessions`
-means standing up a new project and migrating Firestore data and auth — a
-migration, not a rename. Until then the URL says the old name, and a custom
-domain is the cheap way to close that gap. The repo can be renamed on GitHub
-whenever you like; GitHub redirects the old URL, and the one link in
-`Layout.tsx` would need updating with it.
+Renaming the brand is cheap and done. The Firebase project moved from
+`agentcontext-sessions` to `agent-probe-8f5dc` on 2026-12-22; nothing was
+migrated, the old project's data was left behind on purpose and the new one
+started empty. A project id cannot be renamed, so a name you do not like is a
+new project again, not an edit. The repo can be renamed on GitHub whenever you
+like; GitHub redirects the old URL, and the one link in `Layout.tsx` would need
+updating with it.
+
+**Access is one account.** `firestore.rules` names a single account as the
+owner and the only viewer. Add a viewer by listing the address in `canView()` and
+redeploying the rules; the dashboard also needs that user to exist under
+Authentication, with sign-up left off.
 
 Two halves behind one deployment, and the split is enforced by the database
 rather than by which component the router mounts:
