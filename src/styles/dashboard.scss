@@ -223,3 +223,30 @@
   .rail { display: none; }
   .detail { position: fixed; inset: 52px 0 0; flex: none; z-index: 10; }
 }
+
+/* -------------------------------------------------------- review queue -- */
+/* Blocked reviews carry a red edge so the order of the list is visible at a
+   glance, not only implied by it. Cards, not a table, so it reads on a phone. */
+.queue { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.queue > li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-lit);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+.queue > li[data-blocked] { border-left-color: var(--err); }
+.queue .qhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; color: var(--text-3); }
+.queue .qrepo { font: 400 12px/1.4 var(--plex-mono); overflow-wrap: anywhere; }
+.queue h3 { margin: 0; font-size: 15.5px; line-height: 1.4; }
+.queue .qopen { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.queue .qopen li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13.5px; line-height: 1.5; }
+.queue .qopen code { font: 400 12px/1.4 var(--plex-mono); color: var(--text-2); overflow-wrap: anywhere; }
+.queue .qdone { margin: 0; font-size: 13px; color: var(--ok); }
+.queue .qgo { justify-self: start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font-size: 13px; font-weight: 500; color: var(--hue); border: 1px solid var(--line-lit); border-radius: var(--r-s); text-decoration: none; }
+.queue .qgo:hover { border-color: var(--hue); }
+@media (max-width: 860px) {
+  .queue .qgo { justify-self: stretch; justify-content: center; min-height: 44px; }
+}

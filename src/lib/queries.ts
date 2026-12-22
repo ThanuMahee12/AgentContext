@@ -20,7 +20,7 @@ import { collection, doc, getDocs, updateDoc } from 'firebase/firestore'
 import { auth, db } from '../firebase'
 import { getPublished } from './published'
 import { keys } from './queryClient'
-import { kinds } from './sections'
+import { kinds, type Review } from './sections'
 import { getSource } from './source'
 import type { ContextItem, PublishedPage, Session } from '../types'
 
@@ -211,4 +211,35 @@ export function useUser() {
   })
   useEffect(() => onAuthStateChanged(auth, (user) => setState({ user, ready: true })), [])
   return state
+}
+
+export interface ReviewRow {
+  id: string
+  title: string
+  date: string
+  visibility: string
+  review: Review
+}
+
+/** Every review, drafts included - the queue is where unfinished ones live.
+ *  Signed in only, for the same reason as `useDocs`. */
+export function useReviews() {
+  return useQuery({
+    queryKey: keys.reviews,
+    queryFn: async (): Promise<ReviewRow[]> => {
+      const snap = await getDocs(collection(db, 'reviews'))
+      return snap.docs
+        .map((d) => {
+          const v = d.data()
+          return {
+            id: d.id,
+            title: String(v.title || d.id),
+            date: String(v.date || ''),
+            visibility: String(v.visibility || DRAFT),
+            review: (v.review ?? {}) as Review,
+          }
+        })
+        .filter((r) => r.review.num)
+    },
+  })
 }

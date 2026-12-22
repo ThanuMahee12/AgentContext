@@ -74,8 +74,9 @@ export default function AdminShell({
   )
 }
 
-/** The signed-in screens. Both are private; neither appears in the public nav. */
+/** The signed-in screens. All private; none appears in the public nav. */
 const PRIVATE = [
   { to: '/admin', label: 'Session archive' },
+  { to: '/queue', label: 'Review queue' },
   { to: '/content', label: 'Content' },
 ]

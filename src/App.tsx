@@ -21,6 +21,7 @@ import { kinds } from './lib/sections'
  *  the whole archive UI to render a page of markdown. */
 const Admin = lazy(() => fresh(() => import('./pages/Admin')))
 const ContentAdmin = lazy(() => fresh(() => import('./pages/ContentAdmin')))
+const ReviewQueue = lazy(() => fresh(() => import('./pages/ReviewQueue')))
 
 /** A lazy chunk that survives a deploy.
  *
@@ -66,6 +67,7 @@ const NEEDS_AUTH = getSource().name === 'firestore'
  *   /catchup     public  - a calendar of activity; counts for anyone, the
  *                          conversations themselves only once signed in
  *   /content     private - promote a document to the public page, or pull it back
+ *   /queue       private - every review, ordered by what still blocks a merge
  *
  * The public routes read no private collection at all. Sessions, notes,
  * context and credentials are denied to anonymous readers by firestore.rules,
@@ -102,6 +104,7 @@ export default function App() {
             path="/content"
             element={<RequireAuth render={(u) => <ContentAdmin user={u} />} />}
           />
+          <Route path="/queue" element={<RequireAuth render={(u) => <ReviewQueue user={u} />} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

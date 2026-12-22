@@ -37,4 +37,5 @@ export const keys = {
   allDocs: ['docs', 'all'] as const,
   published: (slug: string) => ['published', slug] as const,
   trail: (kind: string, id: string) => ['trail', kind, id] as const,
+  reviews: ['reviews', 'all'] as const,
 }
