@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from 'firebase/auth'
+import { useSearchParams } from 'react-router-dom'
 
 import AdminShell from './AdminShell'
 import DateRange from '../components/DateRange'
@@ -34,6 +35,12 @@ export default function Admin({ user }: { user: User | null }) {
 
   const searchRef = useRef<HTMLInputElement>(null)
 
+  // /admin?session=<id> opens that session - the link a document page's
+  // trail of sessions points at. Once, when the archive arrives.
+  const [params] = useSearchParams()
+  const wanted = params.get('session')
+  const opened = useRef(false)
+
   /** Open a session, fetching its commands if the source keeps them in a
    *  subcollection. The list query deliberately does not carry them - one real
    *  session has 141 commands and a 2.2 MB transcript. */
@@ -47,6 +54,15 @@ export default function Admin({ user }: { user: User | null }) {
       /* detail panel still shows files and metadata */
     }
   }
+
+  useEffect(() => {
+    if (!wanted || opened.current || !sessions.length) return
+    const s = sessions.find((x) => x.session_id === wanted)
+    if (s) {
+      opened.current = true
+      openSession(s)
+    }
+  }, [wanted, sessions])
 
   // "/" focuses search - this is a keyboard-first tool, not a form
   useEffect(() => {

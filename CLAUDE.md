@@ -48,9 +48,9 @@ Framer Motion · react-calendar · react-hook-form · react-icons · Firebase.
 
 **Not here, and each for a reason** — `redux-thunk` needs no install: Redux
 Toolkit already depends on it and `configureStore` enables it, so a thunk
-dispatches today. `axios` has no call site: there is no `fetch` or
-`XMLHttpRequest` anywhere in `src/`, because every byte arrives through the
-Firebase SDK, which axios cannot speak to.
+dispatches today. `axios` has no call site: every byte arrives through the
+Firebase SDK or, for the link graph, `@supabase/supabase-js` - neither of which
+axios can stand in for.
 
 ## Layout
 
@@ -115,6 +115,11 @@ in a slice, that is what the query client is for.
 | `sessions` (collection group) + `commands` | `lib/source.ts` | no |
 | `context` | `lib/source.ts` | no |
 | `public/{slug}` | `lib/published.ts` | yes |
+| Supabase `links`, `refs`, `neighbourhood()` | `lib/supabase.ts`, via the lazy `TrailPanel` | no — RLS admits only the owner's Firebase token |
+
+The Supabase client is reached only through `components/TrailPanel.tsx`, which
+`Section.tsx` loads lazily for a signed-in reader. Import `lib/supabase.ts` from
+anywhere else and the client lands in the public entry chunk.
 
 ### Where shared code goes
 

@@ -780,3 +780,8 @@
 
   .reading pre, .md-tablewrap { max-width: calc(100vw - 36px); }
 }
+
+/* Signed-in trail: MRs, tickets and sessions from Supabase. Inherits the
+   connections layout; only its own extras are here. */
+.trail .rel { font: 400 11px/1.8 var(--plex-mono); color: var(--text-3); }
+.trail-note { margin: 24px 0 0; font-size: 13px; color: var(--text-3); }

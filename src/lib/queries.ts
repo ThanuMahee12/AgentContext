@@ -12,10 +12,12 @@
  * screens is one request, which is the whole reason the query client exists.
  */
 
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { onAuthStateChanged, type User } from 'firebase/auth'
 import { collection, doc, getDocs, updateDoc } from 'firebase/firestore'
 
-import { db } from '../firebase'
+import { auth, db } from '../firebase'
 import { getPublished } from './published'
 import { keys } from './queryClient'
 import { kinds } from './sections'
@@ -198,4 +200,15 @@ export function usePublishedPage(slug: string) {
     enabled: !!slug,
     queryFn: (): Promise<PublishedPage | null> => getPublished(slug),
   })
+}
+
+/** Signed-in user, or null. `ready` is false until Firebase has answered, so a
+ *  page does not flash its signed-out form at someone who is signed in. */
+export function useUser() {
+  const [state, setState] = useState<{ user: User | null; ready: boolean }>({
+    user: auth.currentUser,
+    ready: false,
+  })
+  useEffect(() => onAuthStateChanged(auth, (user) => setState({ user, ready: true })), [])
+  return state
 }

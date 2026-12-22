@@ -1,6 +1,7 @@
+import { lazy, Suspense } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 
-import { resolveRef, sections, type Doc, type KindId } from '../lib/sections'
+import { kinds, resolveRef, sections, type Doc, type KindId } from '../lib/sections'
 import { useAppDispatch, useAppSelector } from '../store'
 import { useContent, type Sections } from '../lib/useContent'
 import { toggleTag } from '../store/uiSlice'
@@ -10,6 +11,11 @@ import { formatDate, readingMinutes } from '../lib/format'
 import Title from '../components/Title'
 import Tree from '../components/Tree'
 import { OpenOut, ReviewPanel, TopicDashboard } from '../components/DocPanels'
+import { useUser } from '../lib/queries'
+
+/** Signed-in only, and lazy so the Supabase client stays out of the public
+ *  entry chunk. */
+const TrailPanel = lazy(() => import('../components/TrailPanel'))
 import { matches, TagRow, Empty } from '../components/shared'
 
 type Key = KindId
@@ -165,6 +171,7 @@ function Detail({
   const dispatch = useAppDispatch()
   const { tag } = useAppSelector((s) => s.ui)
   const toc = (item.headings ?? []).filter((h) => h.depth === 2)
+  const { user } = useUser()
 
   return (
     <article className="page reading" data-section={section}>
@@ -201,6 +208,12 @@ function Detail({
 
       {/* A topic's dashboard already lists what points at it. */}
       <Connections item={item} content={content} backlinks={section !== 'topics'} />
+
+      {user && (
+        <Suspense fallback={null}>
+          <TrailPanel collection={kinds.find((k) => k.id === section)!.collection} id={item.id} />
+        </Suspense>
+      )}
 
       <TagRow tags={item.tags ?? []} active={tag} onPick={(t) => dispatch(toggleTag(t))} />
     </article>
