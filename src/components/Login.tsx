@@ -2,7 +2,17 @@ import { lazy, Suspense, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth'
 
-import { FiGitPullRequest, FiGrid, FiLink, FiTerminal } from 'react-icons/fi'
+import {
+  FiAlertCircle,
+  FiArrowRight,
+  FiCheckCircle,
+  FiGitPullRequest,
+  FiGrid,
+  FiLink,
+  FiLock,
+  FiMail,
+  FiTerminal,
+} from 'react-icons/fi'
 
 import Decorative from './Decorative'
 import Field from './Field'
@@ -26,10 +36,11 @@ const AgentField = lazy(() => import('./AgentField'))
  *  would be worse than not reacting. */
 const WIDE = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches
 
-const SUBMIT = `mt-[22px] ${primaryButton}`
+const SUBMIT = `mt-[22px] inline-flex items-center justify-center gap-2 ${primaryButton}`
 const LINK = `${linkButton} text-[13px] hover:underline`
 const NOTE = 'mb-[14px] text-[12.5px] leading-[1.6] text-text-muted'
-const MESSAGE = 'mb-[14px] rounded-s border px-[11px] py-[9px] text-[12.5px] leading-[1.5]'
+const MESSAGE =
+  'mb-[14px] flex items-start gap-2 rounded-s border px-[11px] py-[9px] text-[12.5px] leading-[1.5]'
 
 type Mode = 'signin' | 'reset' | 'request'
 
@@ -199,6 +210,12 @@ export default function Login() {
         <main className="grid flex-1 place-items-center px-5 py-10 lg:px-12">
           <div className="w-full max-w-[400px] lg:rounded-[14px] lg:border lg:border-line lg:bg-surface lg:p-9 lg:shadow-[0_24px_60px_-30px_rgba(0,0,0,0.6)]">
             <section aria-labelledby="auth-heading">
+              <span
+                aria-hidden
+                className="mb-5 grid size-11 place-items-center rounded-[12px] border border-line-lit bg-raised text-hue"
+              >
+                <FiLock size={18} />
+              </span>
               <h1
                 className="m-0 text-[24px] leading-tight font-semibold tracking-[-0.02em] text-text"
                 id="auth-heading"
@@ -221,6 +238,7 @@ export default function Login() {
 
                   <Field
                     label="Your email"
+                    icon={FiMail}
                     type="email"
                     autoComplete="email"
                     placeholder="you@example.com"
@@ -233,7 +251,8 @@ export default function Login() {
 
                   {failure && (
                     <p className={MESSAGE + ' border-err/30 bg-err-soft text-err'} role="alert">
-                      {failure}
+                      <FiAlertCircle aria-hidden className="mt-[2px] flex-none" />
+                      <span>{failure}</span>
                     </p>
                   )}
 
@@ -250,6 +269,7 @@ export default function Login() {
                 <form onSubmit={onSubmit} noValidate className="mt-6">
                   <Field
                     label="Email"
+                    icon={FiMail}
                     type="email"
                     autoComplete="username"
                     autoFocus
@@ -260,6 +280,7 @@ export default function Login() {
                   {mode === 'signin' && (
                     <Field
                       label="Password"
+                      icon={FiLock}
                       type="password"
                       autoComplete="current-password"
                       registration={register('password', { required: 'Enter your password.' })}
@@ -281,18 +302,33 @@ export default function Login() {
 
                   {sentTo && (
                     <p className={MESSAGE + ' border-ok/30 bg-ok-soft text-ok'} role="status">
-                      Check {sentTo} for the reset link. It expires in an hour.
+                      <FiCheckCircle aria-hidden className="mt-[2px] flex-none" />
+                      <span>Check {sentTo} for the reset link. It expires in an hour.</span>
                     </p>
                   )}
 
                   {failure && (
                     <p className={MESSAGE + ' border-err/30 bg-err-soft text-err'} role="alert">
-                      {failure}
+                      <FiAlertCircle aria-hidden className="mt-[2px] flex-none" />
+                      <span>{failure}</span>
                     </p>
                   )}
 
                   <button className={SUBMIT} type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? copy.busy : copy.action}
+                    {isSubmitting ? (
+                      <>
+                        <span
+                          aria-hidden
+                          className="size-4 animate-spin rounded-full border-2 border-ground/30 border-t-ground"
+                        />
+                        {copy.busy}
+                      </>
+                    ) : (
+                      <>
+                        {copy.action}
+                        <FiArrowRight aria-hidden />
+                      </>
+                    )}
                   </button>
                 </form>
               )}

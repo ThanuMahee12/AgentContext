@@ -12,6 +12,7 @@ import {
   FiLogOut,
 } from 'react-icons/fi'
 
+import { SearchButton } from '../components/CommandPalette'
 import Shell from '../components/Shell'
 import { auth } from '../firebase'
 import { isAdmin, isCollaborator, useAuth, type Role } from '../lib/auth'
@@ -87,7 +88,7 @@ export default function AdminShell({
           })}
         </nav>
       }
-      aside={aside}
+      aside={aside ?? <SearchButton />}
       foot={user && <UserCard user={user} role={role} />}
       panel={panel}
     >

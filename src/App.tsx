@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import type { User } from 'firebase/auth'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
+import CommandPalette from './components/CommandPalette'
 import Login from './components/Login'
 import { Loading } from './components/State'
 import Catchup from './pages/Catchup'
@@ -77,6 +78,7 @@ const NEEDS_AUTH = getSource().name === 'firestore'
 export default function App() {
   return (
     <BrowserRouter>
+      <CommandPalette />
       {/* The signed-in screens are lazy, so they need a boundary. The public
           routes are not split and never reach the fallback. */}
       <Suspense fallback={<Loading page />}>

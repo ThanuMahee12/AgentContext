@@ -59,7 +59,7 @@ export default function Admin({ user }: { user: User | null }) {
   // trail of sessions points at. Once, when the archive arrives.
   const [params] = useSearchParams()
   const wanted = params.get('session')
-  const opened = useRef(false)
+  const opened = useRef<string | null>(null)
 
   /** Open a session, fetching its commands if the source keeps them in a
    *  subcollection. The list query deliberately does not carry them - one real
@@ -76,10 +76,12 @@ export default function Admin({ user }: { user: User | null }) {
   }
 
   useEffect(() => {
-    if (!wanted || opened.current || !sessions.length) return
+    // Keyed by id, not a flag: search can send a reader already on /admin to
+    // a different ?session=, and that one must open too.
+    if (!wanted || opened.current === wanted || !sessions.length) return
     const s = sessions.find((x) => x.session_id === wanted)
     if (s) {
-      opened.current = true
+      opened.current = wanted
       openSession(s)
     }
   }, [wanted, sessions])

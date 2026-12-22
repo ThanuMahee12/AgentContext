@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 
 import Login from '../components/Login'
+import { SearchButton } from '../components/CommandPalette'
 import Shell from '../components/Shell'
 import { FIRESTORE_HINT, Failure, Loading } from '../components/State'
 import { isCollaborator, isMember, useAuth } from '../lib/auth'
@@ -10,9 +11,7 @@ import { auth } from '../firebase'
 import SharedDoc from './SharedDoc'
 import { describeError } from '../lib/queries'
 import { kinds, sections, type KindId } from '../lib/sections'
-import { useAppDispatch, useAppSelector } from '../store'
 import { useContent } from '../lib/useContent'
-import { setQuery } from '../store/uiSlice'
 
 /** The public shell.
  *
@@ -26,8 +25,6 @@ import { setQuery } from '../store/uiSlice'
  *  static highlight cannot.
  */
 export default function PublicLayout() {
-  const dispatch = useAppDispatch()
-  const { query } = useAppSelector((s) => s.ui)
   const { content, ready, error } = useContent()
   const location = useLocation()
   const still = useReducedMotion()
@@ -103,17 +100,7 @@ export default function PublicLayout() {
           </NavLink>
         </nav>
       }
-      aside={
-        <label className="find">
-          <span className="sr">Search</span>
-          <input
-            type="search"
-            value={query}
-            placeholder="Search"
-            onChange={(e) => dispatch(setQuery(e.target.value))}
-          />
-        </label>
-      }
+      aside={<SearchButton />}
       foot={
         <a
           className="src"

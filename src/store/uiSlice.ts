@@ -18,6 +18,9 @@ interface UiState {
    *  into a command and back - collapsing everything you had opened is the
    *  fastest way to make a tree annoying. */
   expanded: string[]
+  /** The Ctrl/Cmd+K search. In the store because the buttons that open it sit
+   *  in two different shells and the palette itself is mounted once, above both. */
+  paletteOpen: boolean
 }
 
 const initialState: UiState = {
@@ -25,6 +28,7 @@ const initialState: UiState = {
   tag: null,
   navOpen: false,
   expanded: [],
+  paletteOpen: false,
 }
 
 const uiSlice = createSlice({
@@ -52,9 +56,19 @@ const uiSlice = createSlice({
     setExpanded(state, action: PayloadAction<string[]>) {
       state.expanded = action.payload
     },
+    setPaletteOpen(state, action: PayloadAction<boolean>) {
+      state.paletteOpen = action.payload
+    },
   },
 })
 
-export const { setQuery, toggleTag, clearFilters, setNavOpen, toggleFolder, setExpanded } =
-  uiSlice.actions
+export const {
+  setQuery,
+  toggleTag,
+  clearFilters,
+  setNavOpen,
+  toggleFolder,
+  setExpanded,
+  setPaletteOpen,
+} = uiSlice.actions
 export default uiSlice.reducer
