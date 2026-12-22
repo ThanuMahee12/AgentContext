@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { onAuthStateChanged, type User } from 'firebase/auth'
 import Calendar from 'react-calendar'
 import 'react-calendar/dist/Calendar.css'
 
@@ -13,7 +12,7 @@ import type { DayBar } from '../components/CatchupScene'
  *  never at all for a reader who stays on the calendar. Vite gives the dynamic
  *  import its own chunk automatically. */
 const CatchupScene = lazy(() => import('../components/CatchupScene'))
-import { auth } from '../firebase'
+import { isCollaborator, useAuth } from '../lib/auth'
 import { FirestoreSource } from '../lib/firestore'
 import { formatMonth, formatTime, parseDayKey, toDayKey } from '../lib/format'
 import { useArchive, useDailyTotals } from '../lib/queries'
@@ -36,19 +35,11 @@ const source = getSource()
  * they could act on — the queries behind the private half return 403.
  */
 export default function Catchup() {
-  const [user, setUser] = useState<User | null>(null)
-  const [authReady, setAuthReady] = useState(false)
+  const { role, ready: authReady } = useAuth()
+  // Conversations are collaborator material; a guest sees the day totals only.
+  const canOpen = isCollaborator(role)
   const [picked, setPicked] = useState<Date | null>(null)
   const [view, setView] = useState<'calendar' | '3d'>('calendar')
-
-  useEffect(
-    () =>
-      onAuthStateChanged(auth, (u) => {
-        setUser(u)
-        setAuthReady(true)
-      }),
-    [],
-  )
 
   // Public half - everyone gets this, signed in or not.
   const totalsQuery = useDailyTotals()
@@ -57,7 +48,7 @@ export default function Catchup() {
   // request the rules are guaranteed to refuse - the query simply never runs,
   // rather than running and failing quietly in everyone's console. Admin reads
   // the same archive, so whichever screen is opened second pays nothing.
-  const archive = useArchive({ enabled: authReady && !!user })
+  const archive = useArchive({ enabled: authReady && canOpen })
 
   const totals = totalsQuery.data ?? {}
   const days = useMemo(
@@ -124,7 +115,7 @@ export default function Catchup() {
         <h1>Daily Catchup</h1>
         <p>
           {dayCount} day{dayCount === 1 ? '' : 's'} of recorded activity
-          {user ? `, signed in as ${user.email}` : '. Sign in to open a day.'}
+          {canOpen ? '' : '. Conversations are visible to collaborators.'}
         </p>
       </header>
 
@@ -217,14 +208,8 @@ export default function Catchup() {
                 <Nothing>Nothing recorded on this day.</Nothing>
               )}
 
-              {!user && dayTotals && (
-                <p className="signin-hint">
-                  <a href="/admin">Sign in</a> to read the conversations from this day.
-                </p>
-              )}
-
-              {user && dayDetail && <DayHistory day={dayDetail} />}
-              {user && !dayDetail && dayTotals && (
+              {canOpen && dayDetail && <DayHistory day={dayDetail} />}
+              {canOpen && !dayDetail && dayTotals && (
                 <Nothing>No conversation detail for this day.</Nothing>
               )}
 

@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { collection, getDocs, query, where } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs } from 'firebase/firestore'
 
 import { db } from '../firebase'
+import { isMember, useAuth } from './auth'
 import { keys } from './queryClient'
 import { kinds, type Doc, type KindId } from './sections'
 
@@ -11,7 +12,7 @@ function empty(): Sections {
   return Object.fromEntries(kinds.map((k) => [k.id, []])) as unknown as Sections
 }
 
-const EMPTY = empty()
+export const EMPTY = empty()
 
 /**
  * Drop the dated prefix from a document's path.
@@ -60,24 +61,23 @@ export function normalize(raw: Record<string, unknown>, kind: KindId, id: string
 }
 
 /**
- * Published documents, one query per kind.
+ * Every document a member can read, one query per kind, drafts included.
  *
- * The filter is not an optimisation. `firestore.rules` allows an unpublished
- * document only to a signed-in admin, and a list query that does not constrain
- * on visibility is rejected outright rather than filtered - so a missing
- * `where` here fails loudly instead of leaking.
+ * Members only. A signed-out reader cannot list any content collection - the
+ * rules allow them a single `get` of a published document, by the link an admin
+ * shared - so this query does not run for them at all (see `getShared`).
  *
  * A kind whose read fails is reported and left empty rather than failing the
  * site: one collection missing its rule must not blank eight others.
  */
 export function useContent() {
+  const { role, ready: authReady } = useAuth()
   const q = useQuery({
-    queryKey: keys.publicDocs,
+    queryKey: keys.memberDocs,
+    enabled: authReady && isMember(role),
     queryFn: async (): Promise<Sections> => {
       const results = await Promise.allSettled(
-        kinds.map((k) =>
-          getDocs(query(collection(db, k.collection), where('visibility', '==', 'published'))),
-        ),
+        kinds.map((k) => getDocs(collection(db, k.collection))),
       )
       const out = empty()
       const failed: string[] = []
@@ -126,4 +126,26 @@ export function tagCounts(content: Sections): Array<{ tag: string; count: number
   return [...n.entries()]
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+}
+
+/**
+ * One published document, for a reader who is not signed in.
+ *
+ * The URL's last segment is the document id - dated folders are stripped from
+ * the path and a slug is unique within its kind. The rules answer a `get` of a
+ * draft with permission-denied, which is reported as not found: to a visitor
+ * with a link, "private" and "missing" are the same thing.
+ */
+export async function getShared(kind: KindId, path: string): Promise<Doc | null> {
+  const k = kinds.find((x) => x.id === kind)!
+  const id = path.split('/').pop() ?? ''
+  if (!id) return null
+  try {
+    const snap = await getDoc(doc(db, k.collection, id))
+    if (!snap.exists()) return null
+    const d = normalize(snap.data(), kind, snap.id)
+    return d.path === path ? d : null
+  } catch {
+    return null
+  }
 }

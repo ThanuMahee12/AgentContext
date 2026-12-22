@@ -26,20 +26,37 @@ service cloud.firestore {
     //   1. the account already exists, so signUp returns EMAIL_EXISTS
     //   2. sign-up is switched off in Authentication > Settings > User actions
     // If sign-up is ever re-enabled, put email_verified back.
-    // Two roles, deliberately unequal.
     //
-    // The owner writes; viewers only read. Capture runs with an owner-level
-    // Google credential that bypasses rules entirely, so `allow write` here is
-    // about the dashboard, not the pipeline - but keeping viewers read-only
-    // means a viewer's compromised session cannot alter or delete the archive.
+    // Only admins write. Capture runs with an owner-level Google credential
+    // that bypasses rules entirely, so `allow write` here is about the
+    // dashboard, not the pipeline - but keeping everyone else read-only means a
+    // member's compromised session cannot alter or delete the archive.
     function isOwner() {
       return request.auth != null
           && request.auth.token.email == 'bthanujan.mahendran@codewilling.com';
     }
 
-    function canView() {
-      return request.auth != null
-          && request.auth.token.email in ['bthanujan.mahendran@codewilling.com'];
+    // Roles live in the `app_role` custom claim, set only by
+    // `agentprobe member add` with the service account - a user cannot write
+    // their own claims. The owner is admin by address as well, so a lost or
+    // mistyped claim can never lock the owner out.
+    //
+    //   admin         everything, including publishing and memory
+    //   collaborator  reads everything a person works from: sessions,
+    //                 drafts, reviews
+    //   guest         reads documents, drafts included; no sessions,
+    //                 transcripts or extracted context
+    function role() {
+      return request.auth == null ? '' : request.auth.token.get('app_role', '');
+    }
+    function isAdmin() {
+      return isOwner() || role() == 'admin';
+    }
+    function isCollaborator() {
+      return isAdmin() || role() == 'collaborator';
+    }
+    function isMember() {
+      return isCollaborator() || role() == 'guest';
     }
 
     // ---- private: sessions ------------------------------------------------
@@ -53,28 +70,28 @@ service cloud.firestore {
     // full path and still denies the collection-group query - which surfaces as
     // an empty dashboard rather than as a permission error.
     match /{path=**}/sessions/{sessionId} {
-      allow read: if canView();
-      allow write: if isOwner();
+      allow read: if isCollaborator();
+      allow write: if isAdmin();
     }
 
     // Subcollections under a session: parts/ chunks, commands/, files/
     match /projects/{project}/days/{day}/sessions/{sessionId}/{sub=**} {
-      allow read: if canView();
-      allow write: if isOwner();
+      allow read: if isCollaborator();
+      allow write: if isAdmin();
     }
 
     // ---- private: imported legacy markdown notes --------------------------
     // Created by `agentprobe import-notes`. Missing a rule here meant the 119
     // migrated notes were unreadable by the very account they belong to.
     match /notes/{noteId} {
-      allow read: if canView();
-      allow write: if isOwner();
+      allow read: if isCollaborator();
+      allow write: if isAdmin();
     }
 
     // ---- private: context items (links, tickets, notes) -------------------
     match /context/{itemId} {
-      allow read: if canView();
-      allow write: if isOwner();
+      allow read: if isCollaborator();
+      allow write: if isAdmin();
     }
 
     // ---- private: memory --------------------------------------------------
@@ -108,8 +125,12 @@ service cloud.firestore {
       // matching where("visibility","==","published") - an unconstrained getDocs()
       // is rejected outright rather than filtered, which is the behaviour we
       // want: a query that forgets the filter fails loudly instead of leaking.
-      allow read: if canView() || resource.data.visibility == 'published';
-      allow write: if isOwner();
+      // A signed-out reader may fetch ONE published document by its id - the
+      // link an admin shared - and may not list. That is what "public by link
+      // only" means: there is no index to browse.
+      allow get: if isMember() || resource.data.visibility == 'published';
+      allow list: if isMember();
+      allow write: if isAdmin();
     }
 
     // ---- public: the content collections ----------------------------------
@@ -128,9 +149,10 @@ service cloud.firestore {
     }
 
     match /{kind}/{docId} {
-      allow read: if contentKind(kind)
-                  && (canView() || resource.data.visibility == 'published');
-      allow write: if contentKind(kind) && isOwner();
+      allow get: if contentKind(kind)
+                 && (isMember() || resource.data.visibility == 'published');
+      allow list: if contentKind(kind) && isMember();
+      allow write: if contentKind(kind) && isAdmin();
     }
 
     // ---- public: curated copies only --------------------------------------
@@ -141,13 +163,14 @@ service cloud.firestore {
     // agentprobe/daily.py rather than derived from a session at read time, so a
     // missing filter here cannot expose anything the document never carried.
     match /daily/{day} {
-      allow read: if true;
-      allow write: if isOwner();
+      allow read: if isMember();
+      allow write: if isAdmin();
     }
 
     match /public/{slug} {
-      allow read: if true;
-      allow write: if isOwner();
+      allow get: if true;
+      allow list: if isMember();
+      allow write: if isAdmin();
     }
 
     // Anything not matched above is denied.

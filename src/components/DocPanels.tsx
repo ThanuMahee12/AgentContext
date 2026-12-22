@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { formatDate } from '../lib/format'
+import { PUBLISHED, DRAFT, useSetVisibility } from '../lib/queries'
 import { kinds, resolveRef, type Doc, type Kind, type Review } from '../lib/sections'
 import type { Sections } from '../lib/useContent'
 
@@ -194,5 +195,55 @@ export function TopicDashboard({ item, content }: { item: Doc; content: Sections
         </div>
       ))}
     </section>
+  )
+}
+
+/**
+ * Who can read this page, and for an admin, the switch that changes it.
+ *
+ * Public means "anyone with the link", never "listed": a signed-out visitor
+ * cannot browse the site at all, so making a page public is exactly the act of
+ * handing someone its URL. Hence the copy button sits beside the switch.
+ */
+export function Visibility({ item, admin }: { item: Doc; admin: boolean }) {
+  const set = useSetVisibility()
+  const [copied, setCopied] = useState(false)
+  const isPublic = item.visibility === PUBLISHED
+  const collection = kinds.find((k) => k.id === item.kind)!.collection
+  const busy = set.isPending
+
+  const toggle = () => {
+    if (
+      !isPublic &&
+      !confirm(`Make "${item.title}" public?\n\nAnyone with the link will be able to read it.`)
+    )
+      return
+    set.mutate({ id: `${collection}/${item.id}`, visibility: isPublic ? DRAFT : PUBLISHED })
+  }
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      // Clipboard refused (insecure context or permission); the URL bar has it.
+    }
+  }
+
+  return (
+    <div className="visibility" data-public={isPublic || undefined}>
+      <span className="state">{isPublic ? 'Public · anyone with the link' : 'Members only'}</span>
+      {admin && (
+        <button type="button" onClick={toggle} disabled={busy}>
+          {busy ? 'Saving…' : isPublic ? 'Make members-only' : 'Make public'}
+        </button>
+      )}
+      {admin && isPublic && (
+        <button type="button" onClick={copy}>
+          {copied ? 'Link copied' : 'Copy public link'}
+        </button>
+      )}
+      {set.error && <span className="err">{(set.error as Error).message}</span>}
+    </div>
   )
 }

@@ -47,6 +47,9 @@ export interface Doc {
   description?: string
   date: string
   status?: string
+  /** `published` makes it readable by anyone with its link; anything else,
+   *  or absent, keeps it to signed-in members. */
+  visibility?: string
   body: string
   headings: Heading[]
   tags: string[]

@@ -4,6 +4,7 @@ import { signOut, type User } from 'firebase/auth'
 
 import Shell from '../components/Shell'
 import { auth } from '../firebase'
+import { isAdmin, useAuth } from '../lib/auth'
 import { outlineButton } from '../lib/ui'
 
 /**
@@ -31,11 +32,12 @@ export default function AdminShell({
   panel?: ReactNode
   children: ReactNode
 }) {
+  const { role } = useAuth()
   return (
     <Shell
       nav={
         <nav aria-label="Signed in">
-          {PRIVATE.map((item) => (
+          {PRIVATE.filter((item) => item.need !== 'admin' || isAdmin(role)).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -76,7 +78,7 @@ export default function AdminShell({
 
 /** The signed-in screens. All private; none appears in the public nav. */
 const PRIVATE = [
-  { to: '/admin', label: 'Session archive' },
-  { to: '/queue', label: 'Review queue' },
-  { to: '/content', label: 'Content' },
+  { to: '/admin', label: 'Session archive', need: 'collaborator' },
+  { to: '/queue', label: 'Review queue', need: 'collaborator' },
+  { to: '/content', label: 'Content', need: 'admin' },
 ]

@@ -785,3 +785,18 @@
    connections layout; only its own extras are here. */
 .trail .rel { font: 400 11px/1.8 var(--plex-mono); color: var(--text-3); }
 .trail-note { margin: 24px 0 0; font-size: 13px; color: var(--text-3); }
+
+/* ------------------------------------------------------ roles and sharing -- */
+.visibility { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -12px 0 18px; font-size: 12.5px; color: var(--text-3); }
+.visibility .state { padding: 0 9px; line-height: 1.9; border-radius: 999px; background: var(--raised); }
+.visibility[data-public] .state { color: var(--ok); background: var(--ok-soft); }
+.visibility button { min-height: 32px; padding: 0 12px; font: 500 12.5px/1 var(--plex-sans); color: var(--text-2); background: transparent; border: 1px solid var(--line-lit); border-radius: var(--r-s); cursor: pointer; }
+.visibility button:hover { color: var(--text); border-color: var(--hue); }
+.visibility .err { color: var(--err); }
+
+.sharedbar { margin: 0 0 18px; font-size: 13px; color: var(--text-3); }
+.sharedbar a { color: var(--hue); }
+.shared { min-height: 100vh; background: var(--ground); }
+.sharedtop { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.sharedtop .login { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; font: 500 13px/1 var(--plex-sans); color: var(--ground); background: var(--hue); border-radius: var(--r-s); text-decoration: none; }
+.shared .sheet { max-width: 860px; margin: 0 auto; }

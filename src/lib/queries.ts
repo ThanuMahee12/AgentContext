@@ -12,12 +12,10 @@
  * screens is one request, which is the whole reason the query client exists.
  */
 
-import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { onAuthStateChanged, type User } from 'firebase/auth'
 import { collection, doc, getDocs, updateDoc } from 'firebase/firestore'
 
-import { auth, db } from '../firebase'
+import { db } from '../firebase'
 import { getPublished } from './published'
 import { keys } from './queryClient'
 import { kinds, type Review } from './sections'
@@ -182,9 +180,9 @@ export function useSetVisibility() {
       client.setQueryData<DocRow[]>(keys.allDocs, (cur) =>
         cur?.map((d) => (d.id === id ? { ...d, visibility } : d)),
       )
-      // The public list is a different query; promoting or pulling a document
-      // changes what it holds, so it must be re-read rather than served stale.
-      client.invalidateQueries({ queryKey: keys.publicDocs })
+      // The members' list carries visibility too, and a document page reads
+      // its badge from there, so it must be re-read rather than served stale.
+      client.invalidateQueries({ queryKey: keys.memberDocs })
     },
   })
 }
@@ -200,17 +198,6 @@ export function usePublishedPage(slug: string) {
     enabled: !!slug,
     queryFn: (): Promise<PublishedPage | null> => getPublished(slug),
   })
-}
-
-/** Signed-in user, or null. `ready` is false until Firebase has answered, so a
- *  page does not flash its signed-out form at someone who is signed in. */
-export function useUser() {
-  const [state, setState] = useState<{ user: User | null; ready: boolean }>({
-    user: auth.currentUser,
-    ready: false,
-  })
-  useEffect(() => onAuthStateChanged(auth, (user) => setState({ user, ready: true })), [])
-  return state
 }
 
 export interface ReviewRow {

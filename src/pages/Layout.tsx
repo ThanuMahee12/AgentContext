@@ -1,10 +1,15 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 
+import Login from '../components/Login'
 import Shell from '../components/Shell'
-import { FIRESTORE_HINT, Failure } from '../components/State'
+import { FIRESTORE_HINT, Failure, Loading } from '../components/State'
+import { isCollaborator, isMember, useAuth } from '../lib/auth'
+import { signOut } from 'firebase/auth'
+import { auth } from '../firebase'
+import SharedDoc from './SharedDoc'
 import { describeError } from '../lib/queries'
-import { sections, type KindId } from '../lib/sections'
+import { kinds, sections, type KindId } from '../lib/sections'
 import { useAppDispatch, useAppSelector } from '../store'
 import { useContent } from '../lib/useContent'
 import { setQuery } from '../store/uiSlice'
@@ -26,6 +31,24 @@ export default function PublicLayout() {
   const { content, ready, error } = useContent()
   const location = useLocation()
   const still = useReducedMotion()
+  const { user, role, ready: authReady } = useAuth()
+
+  // Everything is behind sign-in. The one exception is a document an admin
+  // made public, opened by its own URL - the rules allow exactly that `get`
+  // and no listing, so a visitor gets the page and nothing around it.
+  if (!authReady) return <Loading page />
+  if (!isMember(role)) {
+    if (user) return <NoRole email={user.email ?? ''} />
+    const kind = kinds.find((k) => location.pathname.startsWith(k.path + '/'))
+    if (kind) {
+      const path = decodeURIComponent(location.pathname.slice(kind.path.length + 1)).replace(
+        /\/+$/,
+        '',
+      )
+      return <SharedDoc kind={kind.id} path={path} />
+    }
+    return <Login />
+  }
 
   return (
     <Shell
@@ -102,33 +125,27 @@ export default function PublicLayout() {
         </a>
       }
     >
-      {/* Top right, out of the sidebar. It leaves the public site for an
-            authenticated one, so it does not belong in a list of sections -
-            and in the footer it read as a fourth utility beside search and
-            the source link rather than the way in. */}
-      <div className="mb-7 flex justify-end">
-        <a
-          href="/admin"
-          className="inline-flex items-center gap-2 rounded-s border border-field-line px-3 py-1.5 text-[12.5px] font-medium text-text-2 no-underline hover:border-hue hover:text-text"
-        >
-          <svg
-            width="11"
-            height="11"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden
-            className="flex-none"
+      {/* Top right, out of the sidebar: who you are and the way out, or for a
+          collaborator the way into the archive. Only members see this shell. */}
+      <div className="mb-7 flex flex-wrap items-center justify-end gap-2">
+        <span className="text-[12px] text-text-3">
+          {user?.email} · {role}
+        </span>
+        {isCollaborator(role) && (
+          <Link
+            to="/admin"
+            className="inline-flex items-center rounded-s border border-field-line px-3 py-1.5 text-[12.5px] font-medium text-text-2 no-underline hover:border-hue hover:text-text"
           >
-            <path
-              d="M4.5 7V5a3.5 3.5 0 1 1 7 0v2"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-            <rect x="3" y="7" width="10" height="7" rx="1.6" fill="currentColor" />
-          </svg>
-          Sign in
-        </a>
+            Dashboard
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={() => signOut(auth)}
+          className="inline-flex items-center rounded-s border border-field-line px-3 py-1.5 text-[12.5px] font-medium text-text-2 hover:border-hue hover:text-text"
+        >
+          Sign out
+        </button>
       </div>
 
       {/* Every public page is this one query. It used to fail into an empty
@@ -157,5 +174,24 @@ export default function PublicLayout() {
         <Outlet />
       </motion.div>
     </Shell>
+  )
+}
+
+/** Signed in, but no role: the account exists and nobody has given it access.
+ *  Saying so beats an empty site, which looks like a broken one. */
+function NoRole({ email }: { email: string }) {
+  return (
+    <main className="sheet tw-scope">
+      <div className="page">
+        <h1 className="pagetitle">No access yet</h1>
+        <p className="standfirst">
+          {email} is signed in but has not been given a role. Ask an admin to run{' '}
+          <code>agentprobe member add {email} guest</code>, then sign in again.
+        </p>
+        <button type="button" className="share" onClick={() => signOut(auth)}>
+          Sign out
+        </button>
+      </div>
+    </main>
   )
 }

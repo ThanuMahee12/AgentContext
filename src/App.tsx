@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { onAuthStateChanged, type User } from 'firebase/auth'
+import { lazy, Suspense } from 'react'
+import type { User } from 'firebase/auth'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import Login from './components/Login'
@@ -9,7 +9,7 @@ import Published from './pages/Published'
 import PublicLayout from './pages/Layout'
 import Home from './pages/Home'
 import Section from './pages/Section'
-import { auth } from './firebase'
+import { isAdmin, isCollaborator, useAuth } from './lib/auth'
 import { getSource } from './lib/source'
 import { kinds } from './lib/sections'
 
@@ -99,12 +99,18 @@ export default function App() {
           </Route>
 
           <Route path="/s/:slug" element={<Published />} />
-          <Route path="/admin" element={<RequireAuth render={(u) => <Admin user={u} />} />} />
+          <Route
+            path="/admin"
+            element={<RequireAuth need="collaborator" render={(u) => <Admin user={u} />} />}
+          />
           <Route
             path="/content"
-            element={<RequireAuth render={(u) => <ContentAdmin user={u} />} />}
+            element={<RequireAuth need="admin" render={(u) => <ContentAdmin user={u} />} />}
           />
-          <Route path="/queue" element={<RequireAuth render={(u) => <ReviewQueue user={u} />} />} />
+          <Route
+            path="/queue"
+            element={<RequireAuth need="collaborator" render={(u) => <ReviewQueue user={u} />} />}
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
@@ -112,19 +118,22 @@ export default function App() {
   )
 }
 
-function RequireAuth({ render }: { render: (user: User | null) => JSX.Element }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [ready, setReady] = useState(!NEEDS_AUTH)
-
-  useEffect(() => {
-    if (!NEEDS_AUTH) return
-    return onAuthStateChanged(auth, (u) => {
-      setUser(u)
-      setReady(true)
-    })
-  }, [])
-
+/** A signed-in screen, for members holding at least `need`.
+ *
+ *  The rules are what actually refuse the data; this only spares a guest a
+ *  screen of permission errors by saying plainly that the screen is not theirs. */
+function RequireAuth({
+  need,
+  render,
+}: {
+  need: 'admin' | 'collaborator'
+  render: (user: User | null) => JSX.Element
+}) {
+  const { user, role, ready } = useAuth()
+  if (!NEEDS_AUTH) return render(user)
   if (!ready) return <Loading page>Checking sign-in…</Loading>
-  if (NEEDS_AUTH && !user) return <Login />
+  if (!user) return <Login />
+  const allowed = need === 'admin' ? isAdmin(role) : isCollaborator(role)
+  if (!allowed) return <Navigate to="/" replace />
   return render(user)
 }

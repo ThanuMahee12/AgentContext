@@ -10,8 +10,8 @@ import { Skeleton } from '../components/State'
 import { formatDate, readingMinutes } from '../lib/format'
 import Title from '../components/Title'
 import Tree from '../components/Tree'
-import { OpenOut, ReviewPanel, TopicDashboard } from '../components/DocPanels'
-import { useUser } from '../lib/queries'
+import { OpenOut, ReviewPanel, TopicDashboard, Visibility } from '../components/DocPanels'
+import { isAdmin, isCollaborator, useAuth } from '../lib/auth'
 
 /** Signed-in only, and lazy so the Supabase client stays out of the public
  *  entry chunk. */
@@ -157,26 +157,36 @@ function Browse({ id, meta, items, at }: { id: Key; meta: any; items: any[]; at:
   )
 }
 
-function Detail({
+/** The one document page. Members reach it from Section; a signed-out
+ *  visitor with a shared link reaches it from SharedDoc, with `shared` set. */
+export function Detail({
   item,
   section,
   meta,
   content,
+  shared = false,
 }: {
   item: Doc
   section: Key
   meta: any
   content: Sections
+  shared?: boolean
 }) {
   const dispatch = useAppDispatch()
   const { tag } = useAppSelector((s) => s.ui)
   const toc = (item.headings ?? []).filter((h) => h.depth === 2)
-  const { user } = useUser()
+  const { role } = useAuth()
 
   return (
     <article className="page reading" data-section={section}>
       <Title>{item.title}</Title>
-      <Crumbs meta={meta} at={item.parent ?? ''} />
+      {shared ? (
+        <p className="sharedbar">
+          Shared with you · <Link to="/admin">Log in for more</Link>
+        </p>
+      ) : (
+        <Crumbs meta={meta} at={item.parent ?? ''} />
+      )}
 
       <h1 className="pagetitle">{item.title}</h1>
       {item.description && <p className="standfirst">{item.description}</p>}
@@ -187,6 +197,7 @@ function Detail({
         <span className="mins">{readingTime(item)}</span>
       </div>
 
+      {!shared && <Visibility item={item} admin={isAdmin(role)} />}
       <OpenOut item={item} />
 
       {/* The one place a page differs by kind. Everything above and below is
@@ -209,13 +220,16 @@ function Detail({
       {/* A topic's dashboard already lists what points at it. */}
       <Connections item={item} content={content} backlinks={section !== 'topics'} />
 
-      {user && (
+      {/* Sessions are collaborator material; a guest reads documents only. */}
+      {!shared && isCollaborator(role) && (
         <Suspense fallback={null}>
           <TrailPanel collection={kinds.find((k) => k.id === section)!.collection} id={item.id} />
         </Suspense>
       )}
 
-      <TagRow tags={item.tags ?? []} active={tag} onPick={(t) => dispatch(toggleTag(t))} />
+      {!shared && (
+        <TagRow tags={item.tags ?? []} active={tag} onPick={(t) => dispatch(toggleTag(t))} />
+      )}
     </article>
   )
 }

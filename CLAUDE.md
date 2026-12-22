@@ -23,21 +23,30 @@ new project again, not an edit. The repo can be renamed on GitHub whenever you
 like; GitHub redirects the old URL, and the one link in `Layout.tsx` would need
 updating with it.
 
-**Access is one account.** `firestore.rules` names a single account as the
-owner and the only viewer. Add a viewer by listing the address in `canView()` and
-redeploying the rules; the dashboard also needs that user to exist under
-Authentication, with sign-up left off.
+**Everything is behind sign-in, by role.** A role is the Firebase custom claim
+`app_role`, set only by `agentprobe member add <email> admin|collaborator|guest`
+(AgentProbe, service account). `firestore.rules`, the Supabase policies and
+`src/lib/auth.ts` all read that one claim. The owner is admin by address as
+well, so a lost claim cannot lock them out. Sign-up is off in Authentication;
+`member add` is the only way an account comes to exist, and it prints a
+password-setup link rather than handling a password.
 
-Two halves behind one deployment, and the split is enforced by the database
-rather than by which component the router mounts:
+| | Not signed in | Guest | Collaborator | Admin |
+|---|---|---|---|---|
+| Home, sections, Catchup totals | login page | yes | yes | yes |
+| A document made public, by its own URL | yes, read-only | yes | yes | yes |
+| Drafts, reviews | no | yes | yes | yes |
+| Sessions, transcripts, `/admin`, `/queue`, linked sessions, Catchup conversations | no | no | yes | yes |
+| Make public / members-only, `/content` | no | no | no | yes |
 
-| | |
-|---|---|
-| **Public** | Home, one section per content kind (`src/lib/sections.ts`: Plans, Discussions, Decisions, Ideas, Brainstorms, Workflows, Catchup notes, Reviews, Topics, Projects), Daily Catchup |
-| **Private** | `/admin` (session archive), `/content` (promote a draft), and the per-day conversations inside Catchup |
+**Public means "anyone with the link", never "listed".** The rules give a
+signed-out reader `get` on a document whose `visibility` is `published` and no
+`list` on anything, so there is no index to browse. `pages/SharedDoc.tsx`
+renders that one page with no nav. An admin flips visibility from the document
+page itself (`Visibility` in `components/DocPanels.tsx`) or from `/content`.
 
-`firestore.rules` denies every private collection to anonymous readers, so a
-signed-out visitor who reads this source learns nothing they can act on.
+The split is enforced by the database rather than by which component the router
+mounts: the UI only decides what to offer.
 
 ## Stack
 
@@ -179,10 +188,11 @@ Three names exist for each section and only one is the storage key:
 folder gets it right once in four, so `useContent.ts` accepts all three
 spellings.
 
-**A public list query must carry `where('visibility','==','published')`.** The
-rule is a per-document condition, so an unconstrained query is *rejected*, not
-filtered. That is deliberate: a query that forgets the filter fails loudly
-instead of leaking.
+**There is no public list query.** A signed-out reader may `get` one published
+document and may not `list` any content collection, so `useContent` runs only
+for members and reads every document, drafts included. Code that needs a
+document for a visitor goes through `getShared` in `useContent.ts`, one `get`
+by id.
 
 ## Styling
 
@@ -352,7 +362,7 @@ panel. It is the only screen a stranger can reach, so two things are load-bearin
   clipboard instead.
 
 If sign-up is ever switched back on, `firestore.rules` says what must happen
-first: put `email_verified` back into `canView()`. Read the comment at the top
+first: put `email_verified` back into `isOwner()`. Read the comment at the top
 of that file before touching the console setting.
 
 `components/AgentField.tsx` is the animated backdrop: roots that periodically
