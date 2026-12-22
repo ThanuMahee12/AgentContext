@@ -1,147 +1,199 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { FiLock } from 'react-icons/fi'
 
 import { Skeleton } from '../components/State'
 import Title from '../components/Title'
-import { countWords, formatCompact, formatDate } from '../lib/format'
-import { sections, type KindId } from '../lib/sections'
+import { useAuth } from '../lib/auth'
+import { formatDate, parseDayKey, toDayKey } from '../lib/format'
+import { kinds, type Doc, type Kind, type KindId } from '../lib/sections'
 import { useContent } from '../lib/useContent'
 
+/** How far back "recent" reaches. Older documents are a section away; the
+ *  home page answers "what changed lately", not "what exists". */
+const WINDOW_DAYS = 30
+/** If nothing at all is that recent, still show something rather than an
+ *  empty page that reads as broken. */
+const FALLBACK = 8
+
+type Item = Doc & { kindMeta: Kind }
+
 /**
- * The public overview.
+ * What changed lately, and nothing else.
  *
- * It used to be five blocks: four stat tiles (documents, words, topics,
- * reading time), a bar chart of words per section, a "longest reads" list and
- * fourteen topic chips. Three of those were answering questions nobody asks.
+ * It used to end with an index of every section and its blurb, which repeated
+ * the sidebar one line lower. The question a returning reader arrives with is
+ * "what is new since I last looked", so the page is that question answered:
+ * recent documents grouped by when, narrowable by kind.
  *
- *   - The bar chart restated the nav, which already carries a count beside
- *     every section.
- *   - "Words" and "reading time" are vanity figures on a personal archive;
- *     nothing is decided differently because the total is 41k rather than 38k.
- *   - "Longest reads" ranked by word count, which is not the same as worth
- *     reading, and the topic chips were not clickable - decoration in the
- *     shape of a filter.
- *
- * What is left is the one thing the nav cannot do: say what each section is
- * for. The blurbs have existed in sections.ts all along and only ever appeared
- * once you were already inside a section - which is exactly too late.
+ * Every page here is behind sign-in, so it greets the member by name.
  */
 export default function Home() {
   const { content, ready } = useContent()
+  const { user } = useAuth()
+  const still = useReducedMotion()
+  const [kind, setKind] = useState<KindId | 'all'>('all')
 
-  const rows = sections
-    .filter((s) => s.id !== 'home')
-    .map((s) => {
-      const items = content[s.id as KindId] as {
-        body?: string
-        summary?: string
-      }[]
-      return {
-        ...s,
-        count: items.length,
-        words: items.reduce((n, d) => n + countWords(d.body ?? d.summary), 0),
-      }
-    })
+  const today = useMemo(() => new Date(), [])
+  const cutoff = useMemo(() => {
+    const d = new Date(today)
+    d.setDate(d.getDate() - WINDOW_DAYS)
+    return toDayKey(d)
+  }, [today])
 
-  const total = rows.reduce((n, r) => n + r.count, 0)
+  const dated: Item[] = useMemo(
+    () =>
+      kinds
+        .flatMap((k) => content[k.id].map((d) => ({ ...d, kindMeta: k })))
+        .filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d.date))
+        .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title)),
+    [content],
+  )
 
-  // The five most recently dated documents, whatever section they sit in. The
-  // index below says what each section is FOR; this says what has changed,
-  // which is the question a returning reader actually arrives with.
-  const latest = sections
-    .filter((s) => s.id !== 'home')
-    .flatMap((s) =>
-      (
-        content[s.id as KindId] as {
-          id: string
-          path?: string
-          title: string
-          date?: string
-        }[]
-      ).map((d) => ({ ...d, section: s })),
-    )
-    .filter((d) => d.date)
-    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
-    .slice(0, 5)
+  const recent = useMemo(() => {
+    const inWindow = dated.filter((d) => d.date.slice(0, 10) >= cutoff)
+    return inWindow.length ? inWindow : dated.slice(0, FALLBACK)
+  }, [dated, cutoff])
+  const stale = recent.length > 0 && recent[0].date.slice(0, 10) < cutoff
+
+  const perKind = useMemo(() => {
+    const n = new Map<KindId, number>()
+    for (const d of recent) n.set(d.kind, (n.get(d.kind) ?? 0) + 1)
+    return n
+  }, [recent])
+
+  const shown = kind === 'all' ? recent : recent.filter((d) => d.kind === kind)
+  const groups = useMemo(() => bucket(shown, today), [shown, today])
+  const thisWeek = recent.filter((d) => daysAgo(d.date, today) < 7).length
+
+  const name = (user?.displayName || user?.email?.split('@')[0] || '').split(/[._\s]/)[0]
 
   return (
-    <div className="page tw-scope">
+    <div className="page home">
       {/* Home is the brand alone - "Agentix · Agentix" helps nobody. */}
       <Title />
 
-      <h1 className="pagetitle">Working knowledge</h1>
-      <p className="standfirst">
-        Notes, reference and half-finished ideas from building data pipelines — kept where they can
-        be found again.
-      </p>
+      <header className="homehead">
+        <p className="hello">
+          {greeting(today)}
+          {name && `, ${capitalise(name)}`}
+        </p>
+        <h1 className="pagetitle">Recent</h1>
+        <p className="standfirst">
+          {!ready
+            ? 'Loading…'
+            : stale
+              ? `Nothing in the last ${WINDOW_DAYS} days — the latest ${recent.length} are below.`
+              : `${thisWeek} change${thisWeek === 1 ? '' : 's'} this week · ${recent.length} in the last ${WINDOW_DAYS} days.`}
+        </p>
+      </header>
 
       {!ready ? (
-        <Skeleton rows={4} title={false} />
+        <Skeleton rows={5} title={false} />
+      ) : recent.length === 0 ? (
+        <p className="standfirst">Nothing published yet.</p>
       ) : (
         <>
-          {latest.length > 0 && (
-            <section className="mt-2 mb-10">
-              <h2 className="mb-3 text-[11px] font-semibold tracking-[0.09em] text-text-muted uppercase">
-                Latest
-              </h2>
-              <ul className="list-none space-y-px p-0">
-                {latest.map((d) => (
-                  <li key={`${d.section.id}/${d.id}`}>
-                    <Link
-                      to={`${d.section.path}/${d.path ?? d.id}`}
-                      className="group flex items-baseline gap-4 rounded-s border-l-2 border-transparent px-3 py-3 no-underline hover:border-hue hover:bg-surface"
-                    >
-                      <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-text group-hover:text-hue-lit">
-                        {d.title}
-                      </span>
-                      <span className="hidden flex-none text-[12px] text-text-muted sm:inline">
-                        {d.section.label}
-                      </span>
-                      <time
-                        dateTime={d.date}
-                        className="flex-none font-mono text-[12px] text-text-muted tabular-nums"
-                      >
-                        {formatDate(d.date ?? '')}
-                      </time>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {/* One figure, in a sentence, rather than four tiles of which three
-              were never acted on. */}
-          <p className="text-[13px] text-text-muted">
-            {total} document{total === 1 ? '' : 's'} across {rows.length} sections.
-          </p>
-
-          <ul className="mt-6 list-none space-y-px p-0">
-            {rows.map((r) => (
-              <li key={r.id}>
-                <Link
-                  to={r.path}
-                  className="group flex items-baseline gap-4 rounded-s px-3 py-4 no-underline hover:bg-surface"
+          <div className="kindpills" role="group" aria-label="Kind">
+            <button type="button" aria-pressed={kind === 'all'} onClick={() => setKind('all')}>
+              All <span>{recent.length}</span>
+            </button>
+            {kinds
+              .filter((k) => perKind.get(k.id))
+              .map((k) => (
+                <button
+                  key={k.id}
+                  type="button"
+                  aria-pressed={kind === k.id}
+                  onClick={() => setKind(kind === k.id ? 'all' : k.id)}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold tracking-[-0.01em] text-text">
-                      {r.label}
-                    </span>
-                    <span className="mt-1 block text-[13px] leading-relaxed text-text-2">
-                      {r.blurb}
-                    </span>
-                  </span>
-                  {/* Tabular so the counts line up down the column; the word total
-                  is the quieter of the two because it is the less useful. */}
-                  <span className="flex-none text-right font-mono text-[12px] text-text-muted tabular-nums">
-                    {r.count}
-                    <span className="ml-2 opacity-60">{formatCompact(r.words)}w</span>
-                  </span>
-                </Link>
-              </li>
+                  {k.label} <span>{perKind.get(k.id)}</span>
+                </button>
+              ))}
+          </div>
+
+          <AnimatePresence mode="popLayout" initial={false}>
+            {groups.map((g) => (
+              <motion.section
+                key={g.label}
+                className="timegroup"
+                layout={!still}
+                initial={still ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={still ? undefined : { opacity: 0 }}
+                aria-labelledby={`when-${g.key}`}
+              >
+                <h2 id={`when-${g.key}`}>
+                  {g.label} <span>{g.items.length}</span>
+                </h2>
+                <ul className="feed">
+                  {g.items.map((d) => (
+                    <li key={`${d.kind}/${d.id}`}>
+                      <Link to={`${d.kindMeta.path}/${d.path}`}>
+                        <span className="kind" data-kind={d.kind}>
+                          {d.kindMeta.label.replace(/s$/, '')}
+                        </span>
+                        <span className="body">
+                          <span className="t">
+                            {d.title}
+                            {d.visibility !== 'published' && (
+                              <FiLock className="lock" aria-label="Members only" />
+                            )}
+                          </span>
+                          {d.description && <span className="d">{d.description}</span>}
+                        </span>
+                        <span className="side">
+                          {(d.severity || d.status) && (
+                            <span className="st" data-sev={d.severity || undefined}>
+                              {d.severity || d.status}
+                            </span>
+                          )}
+                          <time dateTime={d.date}>{formatDate(d.date)}</time>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </motion.section>
             ))}
-          </ul>
+          </AnimatePresence>
         </>
       )}
     </div>
   )
+}
+
+function daysAgo(date: string, today: Date): number {
+  const d = parseDayKey(date.slice(0, 10))
+  if (!d) return Infinity
+  const t = parseDayKey(toDayKey(today))!
+  return Math.round((t.getTime() - d.getTime()) / 86_400_000)
+}
+
+/** Today / Yesterday / This week / Earlier this month / Older - the buckets a
+ *  person thinks in, rather than a column of dates to subtract in your head. */
+function bucket(items: Item[], today: Date) {
+  const order = [
+    { key: 'today', label: 'Today', test: (n: number) => n <= 0 },
+    { key: 'yesterday', label: 'Yesterday', test: (n: number) => n === 1 },
+    { key: 'week', label: 'This week', test: (n: number) => n < 7 },
+    { key: 'month', label: 'Earlier this month', test: (n: number) => n <= WINDOW_DAYS },
+    { key: 'older', label: 'Older', test: () => true },
+  ]
+  const out = order.map((o) => ({ ...o, items: [] as Item[] }))
+  for (const d of items) {
+    const n = daysAgo(d.date, today)
+    out.find((o) => o.test(n))!.items.push(d)
+  }
+  return out.filter((o) => o.items.length)
+}
+
+function greeting(d: Date): string {
+  const h = d.getHours()
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
+}
+
+function capitalise(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
 }
