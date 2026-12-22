@@ -13,10 +13,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
  * 12-session day are both "dark". Height does not saturate, so a spike reads as
  * a spike from across the room, and the flat stretches read as flat.
  *
- * Reads the PUBLIC `daily` totals only, so the view works signed out. Nothing
- * from the private archive is in scope here.
+ * It draws whatever series it is given and reads nothing itself: Catchup feeds
+ * it the `daily` totals, the session archive feeds it the days in its current
+ * filter, so the same field shows one project's history as readily as all.
  *
- * Loaded through React.lazy from Catchup. three.js is ~650 kB of module before
+ * Loaded through React.lazy from Catchup and the archive. three.js is ~650 kB of module before
  * minification, which is more than the rest of this app put together; a static
  * import would put it in the entry chunk and make every reader of a text page
  * download a renderer they never see.

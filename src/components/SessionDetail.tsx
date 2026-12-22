@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 
 import { Nothing } from './State'
 import { commandState, failedCount } from '../lib/sessions'
@@ -25,9 +26,18 @@ export default function SessionDetail({
   const [tab, setTab] = useState<Tab>('commands')
 
   const failed = failedCount(session)
+  const still = useReducedMotion()
 
   return (
-    <aside className="detail">
+    // Slides in from the edge it is anchored to and back out on close, so
+    // opening a row reads as the panel arriving rather than the layout jumping.
+    <motion.aside
+      className="detail"
+      initial={still ? false : { opacity: 0, x: 32 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={still ? undefined : { opacity: 0, x: 32 }}
+      transition={{ duration: 0.2, ease: [0.2, 0.7, 0.3, 1] }}
+    >
       <header>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -129,6 +139,6 @@ export default function SessionDetail({
           </dl>
         )}
       </div>
-    </aside>
+    </motion.aside>
   )
 }
