@@ -2,8 +2,11 @@ import { lazy, Suspense, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth'
 
+import { FiGitPullRequest, FiGrid, FiLink, FiTerminal } from 'react-icons/fi'
+
 import Decorative from './Decorative'
 import Field from './Field'
+import Title from './Title'
 import { auth } from '../firebase'
 import { describeAuthError } from '../lib/authErrors'
 import { linkButton, primaryButton } from '../lib/ui'
@@ -54,13 +57,16 @@ const EMAIL_RULES = {
  * Three modes on one panel, because they are the same conversation: prove who
  * you are, recover the means to, or ask to be let in at all.
  *
- * There is still no self-registration. Access is an allow-list of addresses in
- * firestore.rules, and sign-up is switched off in the Firebase console - an
- * account created here could sign in and read nothing. So "Request access"
- * says that plainly instead of offering a form that would fail with
- * `auth/admin-restricted-operation`, and it sends nothing: there is no backend
- * to receive a request, and a button that silently does nothing is worse than
- * one that explains itself.
+ * There is no self-registration. Sign-up is switched off in the Firebase
+ * console and an admin creates each account with a role (`agentprobe member
+ * add`), so "Request access" says that plainly instead of offering a form that
+ * would fail with `auth/admin-restricted-operation`, and it sends nothing:
+ * there is no backend to receive a request, and a button that silently does
+ * nothing is worse than one that explains itself.
+ *
+ * This is also the first page anyone sees - nothing on the site is readable
+ * signed out except a page someone shared by link - so it has to say what the
+ * place is, not only ask for a password.
  */
 export default function Login() {
   const [mode, setMode] = useState<Mode>('signin')
@@ -107,7 +113,9 @@ export default function Login() {
   const copyRequest = handleSubmit(async ({ email }) => {
     setFailure('')
     try {
-      await navigator.clipboard.writeText(`Please add ${email.trim()} to the Agentix viewer list.`)
+      await navigator.clipboard.writeText(
+        `Please add ${email.trim()} to Agentix as a guest (or collaborator, if I need the sessions).`,
+      )
       setCopied(true)
     } catch {
       setFailure('Could not reach the clipboard. Select the address and copy it by hand.')
@@ -119,13 +127,13 @@ export default function Login() {
   return (
     /* The whole page is utilities: no stylesheet of its own. Two columns once
        there is room for the brand panel to say something without squeezing the
-       form; below that the panel is hidden and the form takes the width. `lg`
-       is 1024px and WIDE must agree with it. */
-    <div className="tw-scope grid min-h-dvh grid-cols-1 bg-ground lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
-      {/* Two columns: what this is, and the way in. The brand column is where
-          the backdrop lives now - contained beside the form rather than behind
-          it, which is what stopped it competing with the labels. */}
-      <aside className="relative hidden overflow-hidden border-r border-line bg-[var(--navy)] p-11 lg:flex lg:flex-col">
+       form; below that a short header says the same in a line, so a phone
+       never lands on a bare form with no idea where it is. `lg` is 1024px and
+       WIDE must agree with it. */
+    <div className="tw-scope grid min-h-dvh grid-cols-1 bg-ground lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
+      <Title>Sign in</Title>
+
+      <aside className="relative hidden overflow-hidden border-r border-line bg-navy p-12 lg:flex lg:flex-col">
         {WIDE && (
           <Decorative>
             <Suspense fallback={null}>
@@ -134,146 +142,208 @@ export default function Login() {
           </Decorative>
         )}
 
-        <div className="relative z-[1] flex items-center gap-[9px] text-[15px] font-semibold tracking-[-0.012em] text-text">
-          <span className="size-[9px] rounded-full bg-hue" aria-hidden />
-          Agentix
-        </div>
+        <Wordmark />
 
-        <div className="relative z-[1] mt-auto">
-          <p className="m-0 max-w-[18ch] text-[26px] leading-[1.32] tracking-[-0.02em] text-text">
+        <div className="relative z-[1] mt-auto max-w-[520px]">
+          <p className="m-0 text-[30px] leading-[1.25] font-semibold tracking-[-0.025em] text-text">
             Every session your agents run, kept where you can read it back.
           </p>
-          <p className="mt-[18px] max-w-[36ch] text-[13.5px] leading-[1.6] text-text-2">
-            Commands, files and transcripts from Claude Code, Gemini CLI and Antigravity. Readable
-            only by named addresses.
+
+          <ul className="mt-9 grid list-none gap-5 p-0">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex gap-4">
+                <span className="grid size-10 flex-none place-items-center rounded-[10px] border border-line-lit bg-ground/60 text-hue">
+                  <Icon size={18} aria-hidden />
+                </span>
+                <span>
+                  <span className="block text-[14.5px] font-semibold text-text">{title}</span>
+                  <span className="mt-1 block text-[13.5px] leading-[1.55] text-text-2">
+                    {text}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <p className="mt-10 flex items-center gap-2 border-t border-line pt-5 text-[12.5px] text-text-muted">
+            <FiLink size={13} aria-hidden className="flex-none" />
+            Someone shared a page with you? Its link opens without signing in.
           </p>
         </div>
       </aside>
 
-      <main className="grid place-items-center px-5 py-10">
-        <div className="w-full max-w-[360px]">
-          {/* The wordmark only appears here when the brand column is not shown,
-              so the page is never nameless and never says it twice. */}
-          <div className="mb-9 flex items-center gap-[9px] text-[15px] font-semibold tracking-[-0.012em] text-text lg:hidden">
-            <span className="size-[9px] rounded-full bg-hue" aria-hidden />
-            Agentix
-          </div>
+      <div className="flex min-w-0 flex-col">
+        {/* The brand panel in one band, for screens too narrow for two columns. */}
+        <header className="relative overflow-hidden border-b border-line bg-navy px-5 pt-7 pb-6 lg:hidden">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-hue/20 blur-3xl"
+          />
+          <Wordmark />
+          <p className="relative mt-4 mb-0 max-w-[30ch] text-[17px] leading-[1.4] font-semibold tracking-[-0.015em] text-text">
+            Every session your agents run, kept where you can read it back.
+          </p>
+          <ul className="relative mt-4 flex list-none flex-wrap gap-2 p-0">
+            {FEATURES.map(({ icon: Icon, title }) => (
+              <li
+                key={title}
+                className="inline-flex items-center gap-1.5 rounded-full border border-line-lit bg-ground/50 px-3 py-1 text-[12px] text-text-2"
+              >
+                <Icon size={12} aria-hidden className="text-hue" />
+                {title}
+              </li>
+            ))}
+          </ul>
+        </header>
 
-          <section aria-labelledby="auth-heading">
-            <h1
-              className="m-0 text-[24px] leading-tight font-semibold tracking-[-0.02em] text-text"
-              id="auth-heading"
-            >
-              {copy.title}
-            </h1>
-            {mode === 'signin' && (
-              <p className="mt-[7px] text-[13.5px] leading-[1.55] text-text-muted">
-                Access is limited to named addresses.
-              </p>
-            )}
-
-            {mode === 'request' ? (
-              <>
-                <p className={NOTE + ' mt-6'}>
-                  Accounts are not created here. An owner adds your address to the viewer list, and
-                  you sign in with it afterwards.
+        <main className="grid flex-1 place-items-center px-5 py-10 lg:px-12">
+          <div className="w-full max-w-[400px] lg:rounded-[14px] lg:border lg:border-line lg:bg-surface lg:p-9 lg:shadow-[0_24px_60px_-30px_rgba(0,0,0,0.6)]">
+            <section aria-labelledby="auth-heading">
+              <h1
+                className="m-0 text-[24px] leading-tight font-semibold tracking-[-0.02em] text-text"
+                id="auth-heading"
+              >
+                {copy.title}
+              </h1>
+              {mode === 'signin' && (
+                <p className="mt-[7px] text-[13.5px] leading-[1.55] text-text-muted">
+                  Members only. An admin creates each account.
                 </p>
+              )}
 
-                <Field
-                  label="Your email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  registration={register('email', {
-                    ...EMAIL_RULES,
-                    required: 'Enter the address you want added.',
-                  })}
-                  error={errors.email?.message}
-                />
-
-                {failure && (
-                  <p className={MESSAGE + ' border-err/30 bg-err-soft text-err'} role="alert">
-                    {failure}
+              {mode === 'request' ? (
+                <>
+                  <p className={NOTE + ' mt-6'}>
+                    Accounts are not created here. An admin adds your address as a guest
+                    (documents), collaborator (documents and sessions) or admin, and sends you a
+                    link to set a password.
                   </p>
-                )}
 
-                <button className={SUBMIT} type="button" onClick={copyRequest}>
-                  {copied ? 'Copied' : copy.action}
-                </button>
-
-                <p className={NOTE + ' mt-3 mb-0'}>
-                  Nothing is sent from this page. Copying puts one line on your clipboard to pass to
-                  whoever runs the archive.
-                </p>
-              </>
-            ) : (
-              <form onSubmit={onSubmit} noValidate className="mt-6">
-                <Field
-                  label="Email"
-                  type="email"
-                  autoComplete="username"
-                  autoFocus
-                  registration={register('email', EMAIL_RULES)}
-                  error={errors.email?.message}
-                />
-
-                {mode === 'signin' && (
                   <Field
-                    label="Password"
-                    type="password"
-                    autoComplete="current-password"
-                    registration={register('password', { required: 'Enter your password.' })}
-                    error={errors.password?.message}
-                    action={
-                      <button type="button" className={LINK} onClick={() => go('reset')}>
-                        Forgot it?
-                      </button>
-                    }
+                    label="Your email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    registration={register('email', {
+                      ...EMAIL_RULES,
+                      required: 'Enter the address you want added.',
+                    })}
+                    error={errors.email?.message}
                   />
-                )}
 
-                {mode === 'reset' && !sentTo && (
-                  <p className={NOTE}>
-                    We send a link to this address if an account uses it. The link expires in an
-                    hour.
+                  {failure && (
+                    <p className={MESSAGE + ' border-err/30 bg-err-soft text-err'} role="alert">
+                      {failure}
+                    </p>
+                  )}
+
+                  <button className={SUBMIT} type="button" onClick={copyRequest}>
+                    {copied ? 'Copied' : copy.action}
+                  </button>
+
+                  <p className={NOTE + ' mt-3 mb-0'}>
+                    Nothing is sent from this page. Copying puts one line on your clipboard to pass
+                    to an admin.
                   </p>
-                )}
+                </>
+              ) : (
+                <form onSubmit={onSubmit} noValidate className="mt-6">
+                  <Field
+                    label="Email"
+                    type="email"
+                    autoComplete="username"
+                    autoFocus
+                    registration={register('email', EMAIL_RULES)}
+                    error={errors.email?.message}
+                  />
 
-                {sentTo && (
-                  <p className={MESSAGE + ' border-ok/30 bg-ok-soft text-ok'} role="status">
-                    Check {sentTo} for the reset link. It expires in an hour.
-                  </p>
-                )}
+                  {mode === 'signin' && (
+                    <Field
+                      label="Password"
+                      type="password"
+                      autoComplete="current-password"
+                      registration={register('password', { required: 'Enter your password.' })}
+                      error={errors.password?.message}
+                      action={
+                        <button type="button" className={LINK} onClick={() => go('reset')}>
+                          Forgot it?
+                        </button>
+                      }
+                    />
+                  )}
 
-                {failure && (
-                  <p className={MESSAGE + ' border-err/30 bg-err-soft text-err'} role="alert">
-                    {failure}
-                  </p>
-                )}
+                  {mode === 'reset' && !sentTo && (
+                    <p className={NOTE}>
+                      We send a link to this address if an account uses it. The link expires in an
+                      hour.
+                    </p>
+                  )}
 
-                <button className={SUBMIT} type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? copy.busy : copy.action}
-                </button>
-              </form>
-            )}
+                  {sentTo && (
+                    <p className={MESSAGE + ' border-ok/30 bg-ok-soft text-ok'} role="status">
+                      Check {sentTo} for the reset link. It expires in an hour.
+                    </p>
+                  )}
 
-            {/* An only child pushes itself right, so a single link never sits
+                  {failure && (
+                    <p className={MESSAGE + ' border-err/30 bg-err-soft text-err'} role="alert">
+                      {failure}
+                    </p>
+                  )}
+
+                  <button className={SUBMIT} type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? copy.busy : copy.action}
+                  </button>
+                </form>
+              )}
+
+              {/* An only child pushes itself right, so a single link never sits
               off-centre under the divider. */}
-            <nav className="mt-[22px] flex justify-between gap-3 border-t border-line pt-[18px] [&>*:only-child]:ml-auto">
-              {mode !== 'signin' && (
-                <button type="button" className={LINK} onClick={() => go('signin')}>
-                  Back to sign in
-                </button>
-              )}
-              {mode !== 'request' && (
-                <button type="button" className={LINK} onClick={() => go('request')}>
-                  No account?
-                </button>
-              )}
-            </nav>
-          </section>
-        </div>
-      </main>
+              <nav className="mt-[22px] flex justify-between gap-3 border-t border-line pt-[18px] [&>*:only-child]:ml-auto">
+                {mode !== 'signin' && (
+                  <button type="button" className={LINK} onClick={() => go('signin')}>
+                    Back to sign in
+                  </button>
+                )}
+                {mode !== 'request' && (
+                  <button type="button" className={LINK} onClick={() => go('request')}>
+                    No account?
+                  </button>
+                )}
+              </nav>
+            </section>
+          </div>
+        </main>
+      </div>
     </div>
   )
 }
+
+function Wordmark() {
+  return (
+    <div className="relative z-[1] flex items-center gap-[9px] text-[15px] font-semibold tracking-[-0.012em] text-text">
+      <span className="size-[9px] rounded-full bg-hue" aria-hidden />
+      Agentix
+    </div>
+  )
+}
+
+/** What a member finds inside, said once and shown twice: as rows beside the
+ *  form on a wide screen, as chips above it on a phone. */
+const FEATURES = [
+  {
+    icon: FiGrid,
+    title: 'Topics',
+    text: 'One page per subject, with the plans, decisions and reviews that point at it.',
+  },
+  {
+    icon: FiGitPullRequest,
+    title: 'Reviews',
+    text: 'Merge request reviews with what is still open, ranked by what blocks a merge.',
+  },
+  {
+    icon: FiTerminal,
+    title: 'Sessions',
+    text: 'Every Claude Code, Gemini CLI and Antigravity run: commands, files, transcript.',
+  },
+]
