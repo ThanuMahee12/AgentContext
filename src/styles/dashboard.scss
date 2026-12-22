@@ -448,3 +448,90 @@
   .toolbar .search { flex-basis: 100%; height: 40px; }
   .toolbar .facets { width: 100%; }
 }
+
+/* ============================================================= content == */
+
+.stattiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stattiles .tile[data-tone='ok'] dd { color: var(--ok); }
+
+.kindpills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 20px; }
+.kindpills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  font: 500 12.5px/1 var(--plex-sans);
+  color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.kindpills button span { font: 400 11px/1 var(--plex-mono); color: var(--text-3); }
+.kindpills button:hover:not(:disabled) { color: var(--text); border-color: var(--line-lit); }
+.kindpills button[aria-pressed='true'] { color: var(--text); background: color-mix(in srgb, var(--hue) 16%, transparent); border-color: color-mix(in srgb, var(--hue) 45%, transparent); }
+.kindpills button[aria-pressed='true'] span { color: var(--hue); }
+.kindpills button:disabled { opacity: 0.4; cursor: default; }
+
+.docgroup { margin-bottom: 24px; }
+.docgroup h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font: 600 10.5px/1 var(--plex-sans); letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-3); }
+.docgroup h2 span { font: 400 11px/1 var(--plex-mono); letter-spacing: 0; }
+
+.doclist2 { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--surface); }
+.doclist2 li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+.doclist2 li:first-child { border-top: 0; }
+.doclist2 li:hover { background: var(--raised); }
+.doclist2 .vis { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--text-3); background: var(--ground); border: 1px solid var(--line); }
+.doclist2 li[data-public] .vis { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+.doclist2 .main { min-width: 0; }
+.doclist2 .t { font-size: 14.5px; font-weight: 600; color: var(--text); text-decoration: none; }
+.doclist2 .t:hover { color: var(--hue); }
+.doclist2 .d { margin: 3px 0 0; font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doclist2 .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 5px; font: 400 11.5px/1.4 var(--plex-mono); color: var(--text-3); }
+.doclist2 .meta .st { color: var(--text-2); }
+.doclist2 .actions { display: flex; align-items: center; gap: 6px; }
+.doclist2 .iconbtn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--text-3);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  cursor: pointer;
+}
+.doclist2 .iconbtn:hover { color: var(--text); border-color: var(--hue); }
+.doclist2 .toggle {
+  min-height: 32px;
+  padding: 0 12px;
+  font: 500 12.5px/1 var(--plex-sans);
+  color: var(--ground);
+  background: var(--hue);
+  border: 1px solid var(--hue);
+  border-radius: var(--r-s);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.doclist2 .toggle.on { color: var(--text-2); background: transparent; border-color: var(--line-lit); }
+.doclist2 .toggle.on:hover { color: var(--text); border-color: var(--text-3); }
+.doclist2 .toggle:disabled { opacity: 0.6; cursor: wait; }
+
+.contentnote { margin-top: 18px; font-size: 12.5px; color: var(--text-3); }
+
+@media (max-width: 900px) {
+  .stattiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .doclist2 li { grid-template-columns: auto minmax(0, 1fr); }
+  .doclist2 .actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .doclist2 .toggle { min-height: 40px; flex: 1 1 auto; }
+  .doclist2 .iconbtn { width: 40px; height: 40px; }
+  .doclist2 .d { white-space: normal; }
+}

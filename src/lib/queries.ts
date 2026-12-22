@@ -18,7 +18,8 @@ import { collection, doc, getDocs, updateDoc } from 'firebase/firestore'
 import { db } from '../firebase'
 import { getPublished } from './published'
 import { keys } from './queryClient'
-import { kinds, type Review } from './sections'
+import { kinds, type KindId, type Review } from './sections'
+import { normalize } from './useContent'
 import { getSource } from './source'
 import type { ContextItem, PublishedPage, Session } from '../types'
 
@@ -125,6 +126,9 @@ export interface DocRow {
   visibility: string
   agent: string
   description: string
+  /** The kind, for grouping, and where the document's page lives. */
+  kind: KindId
+  href: string
 }
 
 /** Every document in every content collection, drafts included. Requires
@@ -151,6 +155,10 @@ export function useDocs() {
             visibility: v.visibility || DRAFT,
             agent: v.agent || '',
             description: v.description || '',
+            kind: kinds[n].id,
+            // The same undated path the section page resolves, so the link
+            // lands on the document rather than on its section root.
+            href: `${kinds[n].path}/${normalize(d.data(), kinds[n].id, d.id).path}`,
           }
         }),
       )
