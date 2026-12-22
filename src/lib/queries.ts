@@ -13,9 +13,19 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { collection, doc, getDocs, updateDoc } from 'firebase/firestore'
+import {
+  collection,
+  doc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  updateDoc,
+  where,
+} from 'firebase/firestore'
 
 import { db } from '../firebase'
+import { isCollaborator, useAuth } from './auth'
 import { getPublished } from './published'
 import { keys } from './queryClient'
 import { kinds, type KindId, type Review } from './sections'
@@ -237,4 +247,88 @@ export function useReviews() {
         .filter((r) => r.review.num)
     },
   })
+}
+
+export interface EodItem {
+  id: string
+  type: 'session' | 'meeting' | 'ref' | 'doc' | 'task' | 'note'
+  ts: string
+  title: string
+  summary: string
+  url: string
+  project?: string
+  provider?: string
+  commands?: number
+  failed?: number
+  files?: string[]
+  kind?: string
+  severity?: string
+  manual?: boolean
+}
+
+export interface EodNote {
+  id: string
+  date: string
+  host: string
+  os_user: string
+  generated_at: string
+  counts: Record<EodItem['type'], number>
+  commands: number
+  failed: number
+  projects: Array<{ project: string; sessions: number; commands: number; failed: number }>
+  items: Record<EodItem['type'], EodItem[]>
+}
+
+/** A day's end-of-day notes - one per machine that worked that day.
+ *  Collaborators only; the rules refuse everyone else. */
+export function useEod(date: string, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.eod(date),
+    enabled: enabled && !!date,
+    queryFn: async (): Promise<EodNote[]> => {
+      const snap = await getDocs(query(collection(db, 'eod'), where('date', '==', date)))
+      return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<EodNote, 'id'>) }))
+    },
+  })
+}
+
+/** The newest note anywhere, for the "new" marker beside Daily Catchup. */
+export function useLatestEod(enabled: boolean) {
+  return useQuery({
+    queryKey: keys.eodLatest,
+    enabled,
+    staleTime: 60_000,
+    queryFn: async (): Promise<EodNote | null> => {
+      const snap = await getDocs(
+        query(collection(db, 'eod'), orderBy('generated_at', 'desc'), limit(1)),
+      )
+      const d = snap.docs[0]
+      return d ? { id: d.id, ...(d.data() as Omit<EodNote, 'id'>) } : null
+    },
+  })
+}
+
+const SEEN_KEY = 'agentix:eod-seen'
+
+/** When the reader last opened Daily Catchup. Per browser, and only a
+ *  convenience: losing it shows the marker once more, nothing worse. */
+export function markEodSeen() {
+  try {
+    localStorage.setItem(SEEN_KEY, new Date().toISOString())
+  } catch {}
+}
+
+export function eodSeenAt(): string {
+  try {
+    return localStorage.getItem(SEEN_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+/** True when a note was published after the reader last opened Catchup. */
+export function useEodFresh(): boolean {
+  const { role } = useAuth()
+  const { data } = useLatestEod(isCollaborator(role))
+  return Boolean(data && data.generated_at > eodSeenAt())
 }

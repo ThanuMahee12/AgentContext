@@ -9,7 +9,7 @@ import { isCollaborator, isMember, useAuth } from '../lib/auth'
 import { signOut } from 'firebase/auth'
 import { auth } from '../firebase'
 import SharedDoc from './SharedDoc'
-import { describeError } from '../lib/queries'
+import { describeError, useEodFresh } from '../lib/queries'
 import { kinds, sections, type KindId } from '../lib/sections'
 import { useContent } from '../lib/useContent'
 
@@ -29,6 +29,7 @@ export default function PublicLayout() {
   const location = useLocation()
   const still = useReducedMotion()
   const { user, role, ready: authReady } = useAuth()
+  const eodFresh = useEodFresh()
 
   // Everything is behind sign-in. The one exception is a document an admin
   // made public, opened by its own URL - the rules allow exactly that `get`
@@ -97,6 +98,7 @@ export default function PublicLayout() {
             data-section="catchup"
           >
             <span className="label">Daily Catchup</span>
+            {eodFresh && <span className="newdot" title="New end-of-day note" />}
           </NavLink>
         </nav>
       }

@@ -16,6 +16,7 @@ import { SearchButton } from '../components/CommandPalette'
 import Shell from '../components/Shell'
 import { auth } from '../firebase'
 import { isAdmin, isCollaborator, useAuth, type Role } from '../lib/auth'
+import { useEodFresh } from '../lib/queries'
 
 /**
  * The signed-in shell: `/admin`, `/queue` and `/content`.
@@ -46,6 +47,7 @@ export default function AdminShell({
 }) {
   const { role } = useAuth()
   const still = useReducedMotion()
+  const eodFresh = useEodFresh()
 
   return (
     <Shell
@@ -79,6 +81,9 @@ export default function AdminShell({
                         )}
                         <item.icon className="navicon" aria-hidden />
                         <span className="label">{item.label}</span>
+                        {item.to === '/catchup' && eodFresh && (
+                          <span className="newdot" title="New end-of-day note" />
+                        )}
                       </>
                     )}
                   </NavLink>

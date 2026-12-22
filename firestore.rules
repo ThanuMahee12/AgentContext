@@ -167,6 +167,14 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // ---- members: end-of-day notes -----------------------------------------
+    // Written by `agentprobe today run`. Session-level detail - what was asked,
+    // which commands failed, which files changed - so collaborators, not guests.
+    match /eod/{noteId} {
+      allow read: if isCollaborator();
+      allow write: if isAdmin();
+    }
+
     match /public/{slug} {
       allow get: if true;
       allow list: if isMember();

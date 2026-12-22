@@ -12,10 +12,11 @@ import type { DayBar } from '../components/CatchupScene'
  *  never at all for a reader who stays on the calendar. Vite gives the dynamic
  *  import its own chunk automatically. */
 const CatchupScene = lazy(() => import('../components/CatchupScene'))
+import EodNotes from '../components/EodNotes'
 import { isCollaborator, useAuth } from '../lib/auth'
 import { FirestoreSource } from '../lib/firestore'
 import { formatMonth, formatTime, parseDayKey, toDayKey } from '../lib/format'
-import { useArchive, useDailyTotals } from '../lib/queries'
+import { markEodSeen, useArchive, useDailyTotals } from '../lib/queries'
 import { failedCount } from '../lib/sessions'
 import { getSource, groupByDay } from '../lib/source'
 import type { Day, Session } from '../types'
@@ -38,6 +39,9 @@ export default function Catchup() {
   const { role, ready: authReady } = useAuth()
   // Conversations are collaborator material; a guest sees the day totals only.
   const canOpen = isCollaborator(role)
+  useEffect(() => {
+    if (canOpen) markEodSeen()
+  }, [canOpen])
   const [picked, setPicked] = useState<Date | null>(null)
   const [view, setView] = useState<'calendar' | '3d'>('calendar')
 
@@ -179,6 +183,7 @@ export default function Catchup() {
           {selected && (
             <>
               <h2>{selected}</h2>
+              {canOpen && <EodNotes date={selected} />}
               {dayTotals ? (
                 <ul className="totals">
                   <li>
