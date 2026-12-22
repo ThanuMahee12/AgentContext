@@ -63,6 +63,34 @@ export interface Doc {
   url?: string
   gist?: string
   notion?: string
+  /** Reviews only: the record the mr-review skill wrote, kept whole. */
+  review?: Review
+  severity?: string
+  repo?: string
+}
+
+export interface ReviewComment {
+  author?: string
+  file?: string
+  line?: number
+  severity?: string
+  body?: string
+  posted?: boolean
+  url?: string
+  status?: string
+  unmet?: string
+}
+
+export interface Review {
+  num: number
+  type: 'MR' | 'PR'
+  repo: string
+  title: string
+  link?: string
+  docs?: Array<{ link: string; note?: string }>
+  severity?: string
+  my_status?: string
+  comments?: ReviewComment[]
 }
 
 export type KindId =
@@ -73,6 +101,7 @@ export type KindId =
   | 'brainstorms'
   | 'workflows'
   | 'catchups'
+  | 'reviews'
   | 'topics'
   | 'projects'
 
@@ -142,6 +171,13 @@ export const kinds: Kind[] = [
     label: 'Catchup notes',
     path: '/catchups',
     blurb: 'One a day: what happened, and what is next.',
+  },
+  {
+    id: 'reviews',
+    collection: 'reviews',
+    label: 'Reviews',
+    path: '/reviews',
+    blurb: 'Merge request reviews: the problem, the fix, and what is still open.',
   },
   {
     id: 'topics',

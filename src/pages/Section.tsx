@@ -9,6 +9,7 @@ import { Skeleton } from '../components/State'
 import { formatDate, readingMinutes } from '../lib/format'
 import Title from '../components/Title'
 import Tree from '../components/Tree'
+import { OpenOut, ReviewPanel, TopicDashboard } from '../components/DocPanels'
 import { matches, TagRow, Empty } from '../components/shared'
 
 type Key = KindId
@@ -179,6 +180,13 @@ function Detail({
         <span className="mins">{readingTime(item)}</span>
       </div>
 
+      <OpenOut item={item} />
+
+      {/* The one place a page differs by kind. Everything above and below is
+          the same template for every section. */}
+      {item.review && <ReviewPanel review={item.review} />}
+      {section === 'topics' && <TopicDashboard item={item} content={content} />}
+
       {toc.length > 2 && (
         <nav className="toc" aria-label="On this page">
           {toc.map((h: any) => (
@@ -191,7 +199,8 @@ function Detail({
 
       {item.body && <Markdown source={item.body} />}
 
-      <Connections item={item} content={content} />
+      {/* A topic's dashboard already lists what points at it. */}
+      <Connections item={item} content={content} backlinks={section !== 'topics'} />
 
       <TagRow tags={item.tags ?? []} active={tag} onPick={(t) => dispatch(toggleTag(t))} />
     </article>
@@ -207,7 +216,15 @@ function Detail({
  * Backlinks are computed by the publisher, so a topic lists its plans and
  * ideas without anyone maintaining that list.
  */
-function Connections({ item, content }: { item: Doc; content: Sections }) {
+function Connections({
+  item,
+  content,
+  backlinks: showBacklinks = true,
+}: {
+  item: Doc
+  content: Sections
+  backlinks?: boolean
+}) {
   const doc = (ref: string) => {
     const r = resolveRef(ref)
     if (!r) return undefined
@@ -216,7 +233,10 @@ function Connections({ item, content }: { item: Doc; content: Sections }) {
     return found ? { kind: r.kind, doc: found } : undefined
   }
   const related = item.refs.map(doc).filter(Boolean) as { kind: any; doc: Doc }[]
-  const backlinks = item.backlinks.map(doc).filter(Boolean) as { kind: any; doc: Doc }[]
+  const backlinks = (showBacklinks ? item.backlinks.map(doc).filter(Boolean) : []) as {
+    kind: any
+    doc: Doc
+  }[]
   if (!item.links.length && !related.length && !backlinks.length) return null
 
   return (
